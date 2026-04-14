@@ -1,4 +1,4 @@
-#lang ivy1.3
+#lang ivy1.8
 
 ################################################################################
 #
@@ -48,7 +48,15 @@ module dut(myid,clnt,mngr,ref) = {
     relation pend_prb(A:tl_addrhi,W:tl_addrlo)
     relation wait_finish
     
-    init ~cache_excl(A,W) & ~cache_shrd(A,W) & ~pend_rls(A,W) & ~pend_prb(A,W) & ~pend_excl(A,W) & ~pend_shrd(H,W) & ~wait_finish
+    after init {
+		cache_excl(A,W) := false;
+		cache_shrd(A,W) := false;
+		pend_rls(A,W) := false;
+		pend_prb(A,W) := false;
+		pend_excl(A,W) := false;
+		pend_shrd(H,W) := false;
+		wait_finish := false;
+	}
 
     ########################################
     # release action called by the client side

@@ -1,4 +1,4 @@
-#lang ivy1.3
+#lang ivy1.8
 
 ################################################################################
 #
@@ -32,12 +32,12 @@ module total_order(carrier) = {
 ########################################
 # type of global time
 type time
-instantiate total_order(time)
+instantiate tto : total_order(time)
 
 ########################################
 # type of local time
 type ltime
-instantiate total_order(ltime)
+instantiate lto : total_order(ltime)
 
 ########################################
 # type of memory data
@@ -81,7 +81,11 @@ module memev = {
 
     axiom result(T) & result(U) -> T = U
 
-    init ~serialized & ~fused
+    after init {
+        serialized := false;
+        fused := false
+    }
+    # init ~serialized & ~fused
 }
 
 ################################################################################
@@ -242,7 +246,13 @@ module interface(ref,clnt,mngr,side) = {
     ########################################
     # initial state of interface. nothing owned, nothing to serialize
 
-    init ~excl_p(A) & ~shrd_p(A) & ~dirt_p(A) & ~to_ser(T)
+    after init {
+        excl_p(A) := false;
+        shrd_p(A) := false;
+        dirt_p(A) := false;
+        to_ser(T) := false;
+    }
+    # init ~excl_p(A) & ~shrd_p(A) & ~dirt_p(A) & ~to_ser(T)
 
     
     ########################################

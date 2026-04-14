@@ -1,4 +1,4 @@
-#lang ivy1.3
+#lang ivy1.8
 
 ################################################################################
 #
@@ -29,13 +29,15 @@ module dir(myid,clnt,other,ref,mem) = {
     individual addr_id(A:tl_addrhi) : id
     individual addr_nid(A:tl_addrhi) : id
 
-    init ~cache_excl(H,W)
-    init ~cache_shrd(H,W)
-    init ~pend_excl(A,W)
-    init ~pend_shrd(A,W)
-    init ~pend_prb(A,W)
-    init ~pend_fnse(A)
-    init ~pend_fnss(A)
+    after init {
+        cache_excl(H,W) := false;
+        cache_shrd(H,W) := false;
+        pend_excl(A,W) := false;
+        pend_shrd(A,W) := false;
+        pend_prb(A,W) := false;
+        pend_fnse(A) := false;
+        pend_fnss(A) := false;
+    }
 
     ########################################
     # release action called by the client side
@@ -211,7 +213,9 @@ module dut(myid,clnt0,clnt1,ref) = {
 
     individual mem(A:addr) : data
 
-    init mem(A) = ref.mem(A)
+    after init {
+        mem(A) := ref.mem(A)
+    }
 
     instantiate dir0 : dir(myid,clnt0,dir1,ref,mem)
     instantiate dir1 : dir(myid,clnt1,dir0,ref,mem)
@@ -299,8 +303,8 @@ module dirinv(b,intf) = {
                  & H1 ~= H2 & b.addr_id(H1) = b.addr_id(H2))
 }
 
-instantiate dirinv(b.dir0,intf0)
-instantiate dirinv(b.dir1,intf1)
+instantiate dir1 : dirinv(b.dir0,intf0)
+instantiate dir2 : dirinv(b.dir1,intf1)
 
 conjecture ~b.dir0.cache_excl(H,W) & ~b.dir1.cache_excl(H,W) -> b.mem(addr_cons(H,W)) = ref.mem(addr_cons(H,W))
 

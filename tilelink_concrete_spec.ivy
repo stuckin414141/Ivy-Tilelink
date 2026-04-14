@@ -1,4 +1,4 @@
-#lang ivy1.3
+#lang ivy1.8
 
 ################################################################################
 #
@@ -254,10 +254,24 @@ module tl_interface(ref,clnt,mngr,side) = {
     #
     # Nothing is requested, accepted, finished or granted.
 
-    init    ~excl_r(H) & ~shrd_r(H) & ~unc_r(H,W) 
-          & ~excl_a(H) & ~shrd_a(H) & ~unc_a(H,W) 
-          & ~excl_f(H) & ~shrd_f(H) & ~unc_f(H,W) 
-	  & ~none_r(H,W) & ~prb_addr(H,W) & ~granted(E)
+    after init{
+        excl_r(H) := false;
+        shrd_r(H) := false;
+        unc_r(H, W) := false;
+        excl_a(H) := false;
+        shrd_a(H) := false;
+        unc_a(H, W) := false;
+        excl_f(H) := false;
+        shrd_f(H) := false;
+        unc_f(H, W) := false;
+        none_r(H, W) := false;
+        prb_addr(H, W) := false;
+        granted(E) := false;
+    }
+    #init    ~excl_r(H) & ~shrd_r(H) & ~unc_r(H,W) 
+    #      & ~excl_a(H) & ~shrd_a(H) & ~unc_a(H,W) 
+    #      & ~excl_f(H) & ~shrd_f(H) & ~unc_f(H,W) 
+	#  & ~none_r(H,W) & ~prb_addr(H,W) & ~granted(E)
 
 
     ########################################

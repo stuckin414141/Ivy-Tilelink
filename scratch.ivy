@@ -1,0 +1,15 @@
+#lang ivy1.8
+
+module total_order(carrier) = {
+    relation (T:carrier < U:carrier)
+    # note: because < is polymorphic, we need to use the type here
+    axiom (T:carrier < U & U < V) -> (T < V)
+    axiom ~(T:carrier < T)
+    axiom ~(T:carrier < U & U < T)
+    axiom T:carrier < U | T = U | U < T
+    # could add <= as derived relation here
+}
+
+type nats
+instantiate c : total_order(nats)
+instantiate b : total_order(nats)

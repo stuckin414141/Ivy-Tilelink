@@ -1,4 +1,4 @@
-#lang ivy1.3
+#lang ivy1.8
 
 ################################################################################
 #
@@ -19,7 +19,10 @@ module cache_line = {
     relation shrd_p  # has shared priv
     individual data_ : data
 
-    init ~excl_p & ~shrd_p
+    after init {
+        excl_p := false;
+        shrd_p := false;
+    }
 }
 
 ################################################################################
