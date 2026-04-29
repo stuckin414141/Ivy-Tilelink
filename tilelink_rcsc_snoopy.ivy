@@ -1,4 +1,4 @@
-#lang ivy1.2
+#lang ivy1.8
 
 # Simple snoopy cache model.
 
@@ -83,7 +83,11 @@ module memev = {
     axiom time_(T) & time_(U) -> T = U
     axiom id_(I) & id_(J) -> I = J
 
-    init ~serialized & ~fused
+   after init {
+      serialized := false;
+      fused := false;
+   }
+   # init ~serialized & ~fused
 }
 
 ################################################################################
@@ -132,8 +136,8 @@ module reference = {
     derived prevents(I,T1,A1,T2,A2) =
 	~evs(T1):serialized 
 	& T1 ~= T2 & lleq(T1,T2)
-	& evs(T1):id_(I) & evs(T2):id_(I)
-	& evs(T1):addr_(A1) & evs(T2):addr_(A2)
+	& (evs(T1).id_(I) = evs(T2).id_(I))
+	& (evs(T1).addr_(A1) = evs(T2).addr_(A2))
 	& (A1 = A2 | evs(T1):type_ = cas | evs(T2):type_ = cas)
   
     
@@ -149,7 +153,7 @@ module reference = {
 
        # serialize at current global time
        evs(lt):serialized := true;
-       evs(lt):time_(X) := X = gt;
+       evs(lt).time_(X) := X = gt;
 
        # advance global time
        local ngt : time {
@@ -160,17 +164,17 @@ module reference = {
 
        # update the global memory state
        local a : addr, d : data {
-           assume evs(lt):addr_(a);
-           assume evs(lt):data_(d);
+           assume evs(lt).addr_(a);
+           assume evs(lt).data_(d);
 	   if evs(lt):type_ = read {
-	      evs(lt):data_(D) := mem(a,D)
+	      evs(lt).data_(D) := mem(a,D)
 	   }
 	   else {
 	      if evs(lt):type_ = write {
 		 mem(a,D) := D = d
 	      }			
 	      else {  # cas operation
-		 evs(lt):data_(D) := mem(a,D);
+		 evs(lt).data_(D) := mem(a,D);
 		 mem(a,D) := D = d
 	      }
 	   }
@@ -189,20 +193,20 @@ module reference = {
        # pre-conditions: (TODO: check these)
 
        local eid:id, a:addr {
-	   assume evs(e1):id_(eid);
-	   assume evs(e1):addr_(a);
+	   assume evs(e1).id_(eid);
+	   assume evs(e1).addr_(a);
 
 	   # to fuse, events must have same id and address, e1 must be a write
 	   # and e2 a read with e1 < e2
 
-	   assert evs(e2):id_(eid);
+	   assert evs(e2).id_(eid);
 	   assert e1 ~= e2 & lleq(e1,e2) & evs(e1):type_ = write & evs(e2):type_ = read;
-	   assert evs(e2):addr_(a);
+	   assert evs(e2).addr_(a);
 
 	   # This mess says there are no unfused events that must be ordered between e1 and e2
 
-	   assert ~(T ~= e1 & T ~= e2 & lleq(e1,T) & lleq(T,e2) & evs(T):id_(eid) &
-		    evs(T):addr_(A) & (A = a | evs(T):type_ = cas) & ~evs(T):fused);
+	   assert ~(T ~= e1 & T ~= e2 & lleq(e1,T) & lleq(T,e2) & evs(T).id_(eid) &
+		    evs(T).addr_(A) & (A = a | evs(T).type_ = cas) & ~evs(T).fused);
 
 	   # event must not already be serialized
 
@@ -211,9 +215,9 @@ module reference = {
 
        # the effect of fusing
 
-       evs(e2):serialized := true;
-       evs(e2):fused := true;
-       evs(e2):data_(X) := evs(e1):data_(X)  # copy the data from write to read
+       evs(e2).serialized := true;
+       evs(e2).fused := true;
+       evs(e2).data_(X) := evs(e1).data_(X)  # copy the data from write to read
     }
     delegate fuse
 }
@@ -248,7 +252,11 @@ module interface(ref,clnt,mngr,side) = {
     ########################################
     # initial state of interface. nothing owned, nothing to serialize
 
-    init own(A) = none & ~to_ser(T)
+   after init {
+      own(A) := none;
+      to_ser(T) := false;
+   }
+   # init own(A) = none & ~to_ser(T)
 
     
     ########################################
@@ -258,11 +266,11 @@ module interface(ref,clnt,mngr,side) = {
        assert cached(a);
        assert own(a) ~= none;
        if own(a) = excl {
-	   assert ref:mem(a,d)  # exclusive release transfers correct data
+	   assert ref.mem(a,d)  # exclusive release transfers correct data
        };
        own(a) := none 
     }
-    mixin release before mngr:release
+    mixin release before mngr.release
 
     ########################################
     # specification of grant messages
@@ -274,7 +282,7 @@ module interface(ref,clnt,mngr,side) = {
        assert ref:mem(a,d);   # any grant transfers correct data
        own(a) := o 
     }
-    mixin grant before clnt:grant
+    mixin grant before clnt.grant
 
     ########################################
     # specification of request messages
@@ -299,7 +307,7 @@ module interface(ref,clnt,mngr,side) = {
 	   to_ser(lt) := true
        }
     }
-    mixin request before mngr:request
+    mixin request before mngr.request
 
     ########################################
     # specification of request messages
@@ -322,7 +330,7 @@ module interface(ref,clnt,mngr,side) = {
 	   assert ref:evs(lt):serialized
        }
     }
-    mixin response before clnt:response
+    mixin response before clnt.response
 
     ########################################
     # Guarantees made on "perform" actions.
@@ -407,7 +415,10 @@ module cache_line = {
 
     axiom data_(T) & data_(U) -> T = U
 
-    init own = none
+   after init {
+      own := none;
+   }
+   # init own = none
 }
 
 ################################################################################

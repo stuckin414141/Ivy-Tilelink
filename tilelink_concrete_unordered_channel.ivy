@@ -1,4 +1,4 @@
-#lang ivy1.3
+#lang ivy1.8
 
 ################################################################################
 #
@@ -34,7 +34,14 @@ module dut(id,clnt,mngr,ref) = {
     ########################################
     # initially the channels are empty
 
-    init ~acqs(I,A) & ~gnts(I,G) & ~fnss(I,F) & ~rlss(I,R) & ~prbs(I,P)
+    after init {
+        acqs(I, A) := false;
+        gnts(I, G) := false;
+        fnss(I, F) := false;
+        rlss(I, R) := false;
+        prbs(I, P) := false;
+    }
+    # init ~acqs(I,A) & ~gnts(I,G) & ~fnss(I,F) & ~rlss(I,R) & ~prbs(I,P)
 
     ########################################
     # acquire action called by the client side

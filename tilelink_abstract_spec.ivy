@@ -438,29 +438,29 @@ module interface(ref,clnt,mngr,side) = {
 
     ################################################################################
     #
-    # Conjectured invariants of interface state
+    # invariantd invariants of interface state
     #
     ################################################################################
 
     # can only be dirty if exclusive
 
-    conjecture dirt_p(A) -> excl_p(A)
+    invariant dirt_p(A) -> excl_p(A)
 
     # can only have privs if cached
 
-    conjecture (excl_p(A) | shrd_p(A)) -> cached(A)
+    invariant (excl_p(A) | shrd_p(A)) -> cached(A)
 
     # to_ser only if uncached
 
-    conjecture ~(to_ser(T) & cached(ref.evs(T).addr_))
+    invariant ~(to_ser(T) & cached(ref.evs(T).addr_))
 
     # nothing to_ser if prevented by event not to_ser
 
-    conjecture ~(ref.prevents(T1,T2) & ~to_ser(T1) & to_ser(T2))
+    invariant ~(ref.prevents(T1,T2) & ~to_ser(T1) & to_ser(T2))
 
     # only client side events are to_ser    
 
-    conjecture to_ser(T) -> side(ref.evs(T).id_) = client
+    invariant to_ser(T) -> side(ref.evs(T).id_) = client
 
 }
 

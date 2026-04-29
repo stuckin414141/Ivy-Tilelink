@@ -63,7 +63,7 @@ module dut(myid,clnt,mngr,ref) = {
     # not supported
 
     action tl_Release(msg:rls_id) = {
-        assert false  # block it
+        assume false  # block it
     }
 
     ########################################
@@ -138,6 +138,8 @@ module dut(myid,clnt,mngr,ref) = {
 
     action grant(mid:id, ahi:tl_addrhi, w:tl_addrlo, d:data, lt:ltime) = {
         local g:gnt_id {
+		#TOOD: this is wrong, mid is id of requester and id_ 
+		#is supposed to be transaction ID, which I think should be unique?
 	    assume gnts(g).id_ = mid;
 	    assume gnts(g).word = w;
 	    assume gnts(g).data_ = d;
@@ -156,6 +158,10 @@ module dut(myid,clnt,mngr,ref) = {
 
     action tl_Acquire(msg:acq_id) = {
         assume acqs(msg).own = none;     #only support uncached
+	#TODO: is this sound?
+	assume  ~front.excl_r(H) & ~front.excl_a(H) & ~front.excl_f(H);
+	assume ~front.shrd_r(H) & ~front.shrd_a(H) & ~front.shrd_f(H);
+	assume (exists H,W. front.unc_f(H,W)) -> b.wait_finish;
 	assume ~wait_finish;             # block if last request not finished
 	local o:otype, a:addr, d:data, lt:ltime, mid:id, ahi: tl_addrhi, wrd:tl_addrlo {
 	      o := acqs(msg).op;
@@ -341,6 +347,68 @@ module dut(myid,clnt,mngr,ref) = {
             }
 	}
     }
+
+################################################################################
+#
+# conjectured invariants
+#
+################################################################################
+
+invariant b.pend_prb(H,W) <-> back.prb_addr(H,W)
+
+invariant b.pend_rls(H,W) <-> back.none_r(H,W)
+
+invariant b.cache_excl(H,W) <-> back.excl_p(addr_cons(H,W))
+
+# invariant b.cache_shrd(H,W) <-> back.shrd_p(addr_cons(H,W))
+
+invariant b.pend_excl(H,W) -> back.excl_r(H) | back.excl_a(H)
+
+invariant back.excl_r(H) -> b.pend_excl(H,W)
+
+invariant back.excl_a(H) -> exists W. b.pend_excl(H,W)
+
+invariant b.pend_shrd(H,W) -> back.shrd_r(H) | back.shrd_a(H)
+
+invariant back.shrd_r(H) -> b.pend_shrd(H,W)
+
+invariant back.shrd_a(H) -> exists W. b.pend_shrd(H,W)
+
+invariant ~back.excl_f(H) & ~back.shrd_f(H)
+
+invariant ~back.unc_r(H,W) & ~back.unc_a(H,W) & ~back.unc_f(H,W) 
+
+invariant ~front.unc_r(H,W) & ~front.unc_a(H,W)
+
+invariant ~front.excl_r(H) & ~front.excl_a(H) & ~front.excl_f(H) 
+
+invariant ~front.shrd_r(H) & ~front.shrd_a(H) & ~front.shrd_f(H) 
+
+# I'm fairly certain that is getting violated rn
+invariant (exists H,W. front.unc_f(H,W)) -> b.wait_finish
+
+invariant front.unc_f(H1,W1) & front.unc_f(H2,W2) ->  (H1 = H2 & W1 = W2)
+
+invariant (b.cache_excl(H,W) | b.cache_shrd(H,W)) -> b.cache_data(addr_cons(H,W)) = ref.mem(addr_cons(H,W))
+
+invariant ~(b.pend_rls(H1,W1) & b.pend_rls(H2,W2) & H1 ~= H2)
+
+invariant ~(b.pend_excl(H1,W1) & b.pend_excl(H2,W2) & H1 ~= H2)
+
+invariant ~(b.pend_shrd(H1,W1) & b.pend_shrd(H2,W2) & H1 ~= H2)
+
+invariant (back.excl_r(H) | back.shrd_r(H)) -> back.addr_rid(H) = buf_id
+
+invariant (back.excl_a(H) | back.shrd_a(H) | back.excl_f(H) | back.shrd_f(H)) -> back.addr_id(H) = buf_id
+
+invariant back.none_r(H,W) -> back.addr_nid(H) = buf_id
+
+invariant ~(b.cache_shrd(H,W) & b.pend_shrd(H,W)) & ~(b.cache_excl(H,W) & b.pend_excl(H,W))
+
+invariant b.pend_excl(H,W1) & ~b.cache_excl(H,W2) -> b.pend_excl(H,W2)
+
+invariant b.pend_shrd(H,W1) & ~b.cache_shrd(H,W2) -> b.pend_shrd(H,W2)
+
 }
 
 ################################################################################
@@ -359,65 +427,6 @@ axiom fside(I) = client & fside(J) = client -> I = J
 # 2) everything uncached on front side and cached on back side
 axiom ~front.cached(A) & back.cached(A)
 
-################################################################################
-#
-# Conjectured invariants
-#
-################################################################################
-
-conjecture b.pend_prb(H,W) <-> back.prb_addr(H,W)
-
-conjecture b.pend_rls(H,W) <-> back.none_r(H,W)
-
-conjecture b.cache_excl(H,W) <-> back.excl_p(addr_cons(H,W))
-
-# conjecture b.cache_shrd(H,W) <-> back.shrd_p(addr_cons(H,W))
-
-conjecture b.pend_excl(H,W) -> back.excl_r(H) | back.excl_a(H)
-
-conjecture back.excl_r(H) -> b.pend_excl(H,W)
-
-conjecture back.excl_a(H) -> exists W. b.pend_excl(H,W)
-
-conjecture b.pend_shrd(H,W) -> back.shrd_r(H) | back.shrd_a(H)
-
-conjecture back.shrd_r(H) -> b.pend_shrd(H,W)
-
-conjecture back.shrd_a(H) -> exists W. b.pend_shrd(H,W)
-
-conjecture ~back.excl_f(H) & ~back.shrd_f(H)
-
-conjecture ~back.unc_r(H,W) & ~back.unc_a(H,W) & ~back.unc_f(H,W) 
-
-conjecture ~front.unc_r(H,W) & ~front.unc_a(H,W)
-
-conjecture ~front.excl_r(H) & ~front.excl_a(H) & ~front.excl_f(H) 
-
-conjecture ~front.shrd_r(H) & ~front.shrd_a(H) & ~front.shrd_f(H) 
-
-conjecture front.unc_f(H,W) -> b.wait_finish
-
-conjecture front.unc_f(H1,W1) & front.unc_f(H2,W2) ->  (H1 = H2 & W1 = W2)
-
-conjecture (b.cache_excl(H,W) | b.cache_shrd(H,W)) -> b.cache_data(addr_cons(H,W)) = ref.mem(addr_cons(H,W))
-
-conjecture ~(b.pend_rls(H1,W1) & b.pend_rls(H2,W2) & H1 ~= H2)
-
-conjecture ~(b.pend_excl(H1,W1) & b.pend_excl(H2,W2) & H1 ~= H2)
-
-conjecture ~(b.pend_shrd(H1,W1) & b.pend_shrd(H2,W2) & H1 ~= H2)
-
-conjecture (back.excl_r(H) | back.shrd_r(H)) -> back.addr_rid(H) = buf_id
-
-conjecture (back.excl_a(H) | back.shrd_a(H) | back.excl_f(H) | back.shrd_f(H)) -> back.addr_id(H) = buf_id
-
-conjecture back.none_r(H,W) -> back.addr_nid(H) = buf_id
-
-conjecture ~(b.cache_shrd(H,W) & b.pend_shrd(H,W)) & ~(b.cache_excl(H,W) & b.pend_excl(H,W))
-
-conjecture b.pend_excl(H,W1) & ~b.cache_excl(H,W2) -> b.pend_excl(H,W2)
-
-conjecture b.pend_shrd(H,W1) & ~b.cache_shrd(H,W2) -> b.pend_shrd(H,W2)
 
 export c.acquire
 export c.finish

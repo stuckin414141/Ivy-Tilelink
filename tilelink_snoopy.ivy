@@ -128,3 +128,5 @@ axiom fside(I) = client & fside(J) = client -> I = J
 
 # 2) everything uncached on front side and cached on back side
 axiom ~front.cached(A) & back.cached(A)
+
+# axiom b.cache(A).data_ = ref.mem(A)

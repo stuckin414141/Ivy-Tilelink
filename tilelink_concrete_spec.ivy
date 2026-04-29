@@ -770,80 +770,80 @@ module tl_interface(ref,clnt,mngr,side) = {
 
     ################################################################################
     #
-    # Conjectured invariants of the interface state
+    # invariantd invariants of the interface state
     #
     ################################################################################
     
     # A cached acquire must be in cached space, uncached in uncached space
 
-    conjecture (excl_r(H) | excl_a(H) | excl_f(H) |
+    invariant (excl_r(H) | excl_a(H) | excl_f(H) |
                 shrd_r(H) | shrd_a(H) | shrd_f(H)) -> cached_hi(H)
-    conjecture (unc_r(H,L) | unc_a(H,L) | unc_f(H,L)) -> ~cached_hi(H)
+    invariant (unc_r(H,L) | unc_a(H,L) | unc_f(H,L)) -> ~cached_hi(H)
 
     
     # An cached acquire must be in only one phase
 
-    conjecture ~(excl_r(H) & excl_a(H)) & ~(excl_r(H) & excl_f(H)) & ~(excl_a(H) & excl_f(H))
-    conjecture ~(shrd_r(H) & shrd_a(H)) & ~(shrd_r(H) & shrd_f(H)) & ~(shrd_a(H) & shrd_f(H))
+    invariant ~(excl_r(H) & excl_a(H)) & ~(excl_r(H) & excl_f(H)) & ~(excl_a(H) & excl_f(H))
+    invariant ~(shrd_r(H) & shrd_a(H)) & ~(shrd_r(H) & shrd_f(H)) & ~(shrd_a(H) & shrd_f(H))
 
     # An uncached acquire cannot be accepted (TODO: this will change)
 
-    conjecture ~unc_a(H,L)
+    invariant ~unc_a(H,L)
 
     # If accepted acquire, some word must be unserved
 
-    conjecture excl_a(H) -> exists W. ~excl_p(addr_cons(H,W))
-    conjecture shrd_a(H) -> exists W. ~shrd_p(addr_cons(H,W))
+    invariant excl_a(H) -> exists W. ~excl_p(addr_cons(H,W))
+    invariant shrd_a(H) -> exists W. ~shrd_p(addr_cons(H,W))
 
     # a requested voluntary release is in cached space
 
-    conjecture none_r(H,W) -> cached_hi(H)
+    invariant none_r(H,W) -> cached_hi(H)
 
     # While a voluntary release is pending, to acquires are in progress
     # (but acquires can be finishing, since release can pass finish)
 
-    conjecture none_r(H,W) -> ~excl_r(H) & ~excl_a(H) & ~shrd_r(H) & ~shrd_a(H)
+    invariant none_r(H,W) -> ~excl_r(H) & ~excl_a(H) & ~shrd_r(H) & ~shrd_a(H)
 
     # While a release is pending, client has no privs
 
-    conjecture none_r(H,W) & A = addr_cons(H,W) -> ~excl_p(A) & ~shrd_p(A)
+    invariant none_r(H,W) & A = addr_cons(H,W) -> ~excl_p(A) & ~shrd_p(A)
 
     # A probe is only in cached space
 
-    conjecture prb_addr(H,W) -> cached_hi(H)
+    invariant prb_addr(H,W) -> cached_hi(H)
 
     # When finishing and not releasing, we have requested privs
 
-    conjecture excl_f(H) & ~none_r(H,W) -> excl_p(addr_cons(H,W))
-    conjecture shrd_f(H) & ~none_r(H,W) -> shrd_p(addr_cons(H,W))
+    invariant excl_f(H) & ~none_r(H,W) -> excl_p(addr_cons(H,W))
+    invariant shrd_f(H) & ~none_r(H,W) -> shrd_p(addr_cons(H,W))
 
     # No probe pending with matching accepted or finishing acquire
 
-    conjecture prb_addr(H,W) -> ~excl_a(H) & ~excl_f(H) & ~shrd_a(H) & ~shrd_f(H)
+    invariant prb_addr(H,W) -> ~excl_a(H) & ~excl_f(H) & ~shrd_a(H) & ~shrd_f(H)
 
     # If a cached acquire is requested and no voluntary release or probe outstanding,
     # we do not have the requested privs    
 
-    conjecture excl_r(H) & ~none_r(H,W) & ~prb_addr(H,W) -> ~excl_p(addr_cons(H,W))
-    conjecture shrd_r(H) & ~none_r(H,W) & ~prb_addr(H,W) -> ~shrd_p(addr_cons(H,W))
+    invariant excl_r(H) & ~none_r(H,W) & ~prb_addr(H,W) -> ~excl_p(addr_cons(H,W))
+    invariant shrd_r(H) & ~none_r(H,W) & ~prb_addr(H,W) -> ~shrd_p(addr_cons(H,W))
 
     # If an uncached Acquire has been granted, its event has been serialized.
 
-    conjecture granted(E) -> ref.evs(E).serialized
+    invariant granted(E) -> ref.evs(E).serialized
 
     # Anything granted is to_ser.
 
-    conjecture granted(E) -> to_ser(E)
+    invariant granted(E) -> to_ser(E)
 
     # If anything to_ser, all prevent events are granted
 
-    conjecture to_ser(E2) & ref.prevents(E1,E2) -> granted(E1)
+    invariant to_ser(E2) & ref.prevents(E1,E2) -> granted(E1)
 
     # No two lock operations can be requested for the same
     # client. This is required for release consistency,
     # which would be violated by reordering lock operations.
 
-    conjecture ~(to_ser(E1) & to_ser(E2) & ~granted(E1) & ~granted(E2) & E1 ~= E2 &
+    invariant ~(to_ser(E1) & to_ser(E2) & ~granted(E1) & ~granted(E2) & E1 ~= E2 &
 		 ref.evs(E1).id_ = ref.evs(E2).id_
 		 & (ref.evs(E1).type_ = cas | ref.evs(E1).type_ = cas))
 
@@ -852,17 +852,17 @@ module tl_interface(ref,clnt,mngr,side) = {
     # which would be violated by reordering lock operations.
     # TODO: no client ID's yet
 
-    conjecture ~(to_ser(E1) & to_ser(E2) & ~granted(E1) & ~granted(E2) & E1 ~= E2  &
+    invariant ~(to_ser(E1) & to_ser(E2) & ~granted(E1) & ~granted(E2) & E1 ~= E2  &
 		 ref.evs(E1).id_ = ref.evs(E2).id_
 		  & ref.evs(E1).addr_ = ref.evs(E2).addr_)
 
     # If in accepted phase, request id and accept id must match
 
-    conjecture (excl_a(H) | shrd_a(H) | unc_a(H,W)) -> addr_id(H) = addr_rid(H)
+    invariant (excl_a(H) | shrd_a(H) | unc_a(H,W)) -> addr_id(H) = addr_rid(H)
 
     # No two hi addresses of accepted or finishing transactions can have the same txid
 
-    conjecture
+    invariant
       (excl_a(H1) | excl_f(H1) | shrd_a(H1) | shrd_f(H1) | unc_a(H1,W1) | unc_f(H1,W1))
       & (excl_a(H2) | excl_f(H2) | shrd_a(H2) | shrd_f(H2) | unc_a(H2,W2) | unc_f(H2,W2))
       & H1 ~= H2
@@ -870,7 +870,7 @@ module tl_interface(ref,clnt,mngr,side) = {
 
     # No two hi addresses of requested transactions can have the same txid
 
-    conjecture 
+    invariant 
       (excl_r(H1) | shrd_r(H1) | unc_r(H1,W1))
       & (excl_r(H2) | shrd_r(H2) | unc_r(H2,W2))
       & H1 ~= H2
@@ -878,7 +878,7 @@ module tl_interface(ref,clnt,mngr,side) = {
 
     # No two hi addresses of voluntary releases can have the same txid
 
-    conjecture 
+    invariant 
      none_r(H1,W1) & none_r(H2,W2)
       & H1 ~= H2
        -> addr_nid(H1) ~= addr_nid(H2)
