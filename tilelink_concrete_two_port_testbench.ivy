@@ -44,12 +44,24 @@ instantiate ref : reference
 
 individual fside(I:id) : side
 individual bside(I:id) : side
-axiom fside(buf_id) = manager
-axiom bside(buf_id) = client
-axiom I ~= buf_id -> fside(I) = bside(I)
+#axiom fside(buf_id) = manager
+#axiom bside(buf_id) = client
+#axiom I ~= buf_id -> fside(I) = bside(I)
+
+module tb_axioms(fside, bside, front, back) = {
+    	# Testbench axioms
+
+	axiom fside(buf_id) = manager
+	axiom bside(buf_id) = client
+	axiom I ~= buf_id -> fside(I) = bside(I)
+
+	axiom fside(I) = client & fside(J) = client -> I = J  
+	axiom ~front.cached(A) & back.cached(A)
+}
 
 instantiate front : tl_interface(ref,c,b,fside)
 instantiate back : tl_interface(ref,b,m,bside)
+instantiate t : tb_axioms(fside, bside, front, back)
 
 ################################################################################
 #
@@ -78,7 +90,7 @@ delegate front.perform_manager -> b
 #
 ################################################################################
 
-isolate iso_b = b with ref,front,back,c,m
+isolate iso_b = b with ref,front,back,c,m,t
 
 
 

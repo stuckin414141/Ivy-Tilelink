@@ -45,9 +45,6 @@ type tl_addrlo
 
 individual addr_cons(X:tl_addrhi,Y:tl_addrlo) : addr
 
-# address constructor is an injection
-axiom addr_cons(X1,Y1) = addr_cons(X2,Y2) -> X1=X2 & Y1=Y2
-
 ################################################################################
 #
 # Message formats. The message contain auxiliary fields that are used in the
@@ -166,6 +163,8 @@ module interface_stubs = {
 ################################################################################
 
 module tl_interface(ref,clnt,mngr,side) = {
+    # address constructor is an injection
+    axiom addr_cons(X1,Y1) = addr_cons(X2,Y2) -> X1=X2 & Y1=Y2
 
     ########################################
     # whether a line is cached
